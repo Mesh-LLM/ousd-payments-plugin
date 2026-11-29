@@ -1,0 +1,70 @@
+---
+title: ousd-payments plugin
+description: A Mesh plugin for paying for inference in OUSD on Tempo, with refundable provider bonds. Implementation in progress.
+---
+
+# Introducing the ousd-payments plugin
+
+The `ousd-payments` plugin is a [Mesh](https://github.com/Mesh-LLM/mesh-llm)
+plugin that lets nodes pay for AI inference in USD, implemented as OUSD on
+the Tempo chain, and lets providers lock a refundable identity bond that Mesh
+nodes can require before relaying or routing to them.
+
+This repository is work in progress. The `main` branch currently holds only
+the [Apache-2.0 license](https://github.com/Mesh-LLM/ousd-payments-plugin/blob/main/LICENSE);
+the plugin implementation is under review in
+[pull request #1](https://github.com/Mesh-LLM/ousd-payments-plugin/pull/1).
+Everything on this site describes that proposal, and details may change
+before it merges.
+
+## Why use it
+
+- Pay sellers in a USD-stablecoin instead of Lightning. A seller prices a
+  model and a buyer turns on paid buying, one command each, without editing a
+  config file.
+- Require commitment from unknown sellers. On testnet, a buyer by default
+  only sees sellers that have locked a bond of at least 1 OUSD with a
+  one-minute exit delay, so an unbonded seller is invisible rather than
+  merely unrated.
+
+## The shortest working example
+
+There is not one yet: nothing on `main` is installable. The shape planned in
+pull request #1 is a seller and a buyer on one machine, on Tempo's Moderato
+testnet, costing nothing because test coins come from the faucet:
+
+1. The buyer cannot see the seller.
+2. The seller posts a bond.
+3. The buyer sees the seller and pays it for inference.
+4. The buyer closes its payment channel.
+5. The seller gets its bond back.
+
+The full walkthrough, with every command, is in the
+[pull request description](https://github.com/Mesh-LLM/ousd-payments-plugin/pull/1).
+
+## What the plugin does internally
+
+Per the proposal, the plugin is one Cargo crate and one production plugin
+process named `tempo`. Payments and refundable identity bonds run through one
+wallet and one journal; prices, bond publication, and provider bond
+requirements are independently optional. Tempo gives every buyer and seller
+pair one long-lived MPP payment channel, denominated in OUSD, which also pays
+gas. [Proposed design](/design/) has the details this summary leaves out.
+
+## What goes wrong today
+
+- There is no binary and no release to install; any attempt to configure the
+  plugin from `main` fails.
+- Design details in pull request #1 are still open to change, so treat exact
+  command names and defaults as provisional.
+
+## Exact options and defaults
+
+None are defined on `main` yet. The proposed `control` commands, defaults,
+and network settings are collected in [Proposed design](/design/), grounded
+in [pull request #1](https://github.com/Mesh-LLM/ousd-payments-plugin/pull/1).
+
+## Read on
+
+- [Proposed design](/design/)
+- [Status and license](/status/)

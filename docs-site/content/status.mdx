@@ -1,0 +1,40 @@
+---
+title: Status and license
+description: What is on main today, where the implementation lives, and how the repository is licensed.
+---
+
+# Status and license
+
+## What is here now
+
+The `main` branch contains exactly one file: the
+[Apache-2.0 license](https://github.com/Mesh-LLM/ousd-payments-plugin/blob/main/LICENSE).
+There is no plugin binary, manifest, release, or CI yet.
+
+## Where the implementation is
+
+The plugin is being built in the open, in
+[pull request #1](https://github.com/Mesh-LLM/ousd-payments-plugin/pull/1)
+from the `tempo-plugin` branch. It is a draft: payments and refundable bonds
+currently ship together through one wallet and journal, and the author plans
+to split them into separate pull requests later.
+
+## How to follow along
+
+- Watch the repository, or read and comment on
+  [pull request #1](https://github.com/Mesh-LLM/ousd-payments-plugin/pull/1).
+- This docs site grows with the code: pages move from "proposed" to
+  documented as behavior lands on `main`.
+
+## Why a docs site already
+
+The site mirrors the documentation framework used across the Mesh plugin
+repositories, so that when the implementation merges the pages can be filled
+in from the real sources instead of written from scratch. Until then, every
+claim on this site is tied to the pull request or the license, and work in
+progress is labeled as such.
+
+## License
+
+Repository content is Apache-2.0, per
+[LICENSE](https://github.com/Mesh-LLM/ousd-payments-plugin/blob/main/LICENSE).

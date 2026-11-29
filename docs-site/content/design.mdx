@@ -1,0 +1,99 @@
+---
+title: Proposed design
+description: What pull request #1 proposes for OUSD payments and refundable bonds. Not yet merged; details may change.
+---
+
+# Proposed design
+
+Everything on this page comes from the draft
+[pull request #1](https://github.com/Mesh-LLM/ousd-payments-plugin/pull/1),
+which is where the implementation lives. Nothing here is on `main` yet, so
+treat names, defaults, and behavior as provisional.
+
+## One process, one wallet
+
+The plugin is one Cargo crate and one production plugin process, `tempo`.
+Engine, wallet, protocol types, and native Tempo operations are internal
+modules, and Mesh core stays currency agnostic. Payments and refundable
+identity bonds share one wallet and journal; prices, bond publication, and
+provider bond requirements are independently optional. Lightning lives in the
+separate LN payments plugin, not here.
+
+## Payments
+
+- Each buyer and seller pair gets one long-lived MPP payment channel, with
+  OUSD used for both payment and gas.
+- A seller prices a model per million tokens, separately for input and
+  output. Amounts are integer millionths of OUSD: a price of `1000000` per
+  million tokens is 1 OUSD per million tokens.
+- The first paid request opens the channel with a deposit (1 OUSD in the
+  example walkthrough). The seller keeps what it billed, and the rest of the
+  deposit goes back to the buyer when the channel closes.
+- Either side can close. A buyer closes with the `recover` command; the
+  seller then closes within seconds and keeps what it captured.
+
+## Bonds
+
+- A seller locks a bond with `bond_lock` and gets it back with `bond_exit`,
+  which starts the exit. Once the exit delay passes, the plugin withdraws the
+  bond into the seller's wallet by itself, less gas.
+- The default bond in the example is 1 OUSD with a one-minute exit delay. On
+  testnet, a buyer by default only sees sellers that have locked at least
+  that bond. The plugin publishes the bond a few seconds after the lock is
+  final.
+- A buyer does not need a wallet just to check bonds.
+
+## Wallet, networks, and funding
+
+- Select `wallet.network` explicitly for mainnet (chain 4217); the default is
+  Moderato testnet (chain 42431).
+- Keep the wallet profile and state database bound to their network, and use
+  a separate `data_dir` when switching networks.
+- A node can only charge or pay if its wallet exists when it starts, so
+  create the wallet first.
+- Network wallet creation, faucet funding, and blockchain transactions
+  require explicit user authorization. Never send mainnet transactions while
+  developing.
+
+## Proposed `control` commands
+
+Called as `mesh-llm plugins call tempo control --input '{"command":"..."}'`:
+
+| Command | Purpose |
+| --- | --- |
+| `fund` | Get test coins from the faucet |
+| `set_pricing` | Set input and output price per million tokens for a model |
+| `policy` | Turn on paid buying, for example automatic mode with a daily budget |
+| `bond_lock` | Lock the refundable identity bond |
+| `bond_exit` | Start the bond exit; withdrawal follows once the delay passes |
+| `recover` | Close the buyer's payment channel |
+| `transactions` | List recent transactions, bounded by a `limit` |
+
+Amounts in these commands are integer millionths of OUSD. In the example
+walkthrough, a daily budget of `100000` is 0.1 OUSD.
+
+## Build and test workflow (proposed)
+
+- Rust 1.95.0 pinned, Python 3.12+, plus Mesh's build prerequisites
+  including `just`, Node.js 24, pnpm 10, and a recent Rust toolchain.
+- `just check`, `just test`, `just doc`, and `just package` run serially;
+  routine tests stay deterministic and offline.
+- CI builds on Ubuntu 24.04 and macOS 15, checks the contracts in
+  `contracts/` with Foundry, and packages `dist/tempo-<version>-<target>.tar.gz`
+  artifacts.
+- Production packaging builds only the normal binary, without fixture
+  features.
+
+## What commonly goes wrong
+
+- Restarts must never lose unresolved obligations, immutable agreements, or
+  original signed bytes; the design preserves journal and ledger ownership
+  locks and transaction idempotency.
+- Usage is never invented: no zeroing out usage or replaying dispatched
+  inference.
+- Never log keys, passwords, invitations, or raw signed transactions.
+
+## Where the exact details are
+
+The pull request body and diff are the only sources right now:
+[pull request #1](https://github.com/Mesh-LLM/ousd-payments-plugin/pull/1).
